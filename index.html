@@ -27,7 +27,6 @@
       /* Hierarchia cieni (elevation) */
       --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
       --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.045), 0 1px 2px rgba(15, 23, 42, 0.03);
-      --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.03);
       --shadow-lg: 0 24px 48px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.06);
 
       /* Płynne przejścia */
@@ -352,8 +351,8 @@
     }
 
     .student-textarea::placeholder {
-      color: var(--text-secondary);
-      opacity: 0.72;
+      color: #6b6661;
+      opacity: 1;
     }
 
     .student-textarea:focus {
@@ -1845,6 +1844,12 @@
       text-align: left;
     }
 
+    .summary-table td.col-left {
+      max-width: 260px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
     .summary-table td {
       padding: 10px var(--sp-3);
       border-top: 1px solid var(--border-subtle);
@@ -1918,6 +1923,14 @@
       html.summary-modal-open #app {
         display: none !important;
       }
+      html:not(.summary-modal-open) #sidebar,
+      html:not(.summary-modal-open) .btn-toggle-sidebar,
+      html:not(.summary-modal-open) .student-nav-group,
+      html:not(.summary-modal-open) .header-controls,
+      html:not(.summary-modal-open) #btnFilterMissing,
+      html:not(.summary-modal-open) #btnGradeScale {
+        display: none !important;
+      }
       html:not(.summary-modal-open) #app,
       html:not(.summary-modal-open) .main-panel,
       html:not(.summary-modal-open) .criteria-scroll {
@@ -1925,6 +1938,21 @@
         inset: auto !important;
         height: auto !important;
         overflow: visible !important;
+        background: #ffffff !important;
+      }
+      html:not(.summary-modal-open) .main-header,
+      html:not(.summary-modal-open) .category-card,
+      html:not(.summary-modal-open) .summary-footer {
+        box-shadow: none !important;
+      }
+      html:not(.summary-modal-open) .category-header {
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+      html:not(.summary-modal-open) .criterion-row,
+      html:not(.summary-modal-open) .summary-footer {
+        break-inside: avoid;
+        page-break-inside: avoid;
       }
       #summaryModal:not(.hidden) {
         position: static !important;
@@ -2697,6 +2725,12 @@
         '7-8': CATEGORIES_BY_VERSION['7-8'].reduce(function (acc, cat) { return acc.concat(cat.criteria); }, [])
       };
 
+      const MAX_STUDENT_NAME_LENGTH = 120;
+      const sanitizeStudentName = function (raw) {
+        if (typeof raw !== 'string') return '';
+        return raw.trim().replace(/\s+/g, ' ').slice(0, MAX_STUDENT_NAME_LENGTH).trim();
+      };
+
       const normalizeStudents = function (rawStudents) {
         if (!Array.isArray(rawStudents)) return [];
         const seenIds = new Set();
@@ -2704,7 +2738,7 @@
 
         rawStudents.forEach(function (item, idx) {
           if (!item || typeof item !== 'object') return;
-          const name = typeof item.name === 'string' ? item.name.trim().replace(/\s+/g, ' ') : '';
+          const name = sanitizeStudentName(item.name);
           if (!name) return;
 
           let id = item.id != null && String(item.id).trim() !== ''
@@ -3169,12 +3203,80 @@
         });
       };
 
+      const persistScoresForCurrentVersion = function () {
+        const cfg = getCurrentConfig();
+        safeStorage.setItem(cfg.storageScoresKey, JSON.stringify(state.scoresByVersion[state.version] || {}));
+      };
+
+      let cachedCompletedCount = 0;
+
       const getCurrentConfig = function () { return VERSION_CONFIG[state.version]; };
       const getCurrentCategories = function () { return CATEGORIES_BY_VERSION[state.version]; };
       const getCurrentFlatCriteria = function () { return FLAT_CRITERIA_BY_VERSION[state.version]; };
       const getStudents = function () { return state.studentsByVersion[state.version] || []; };
       const getScores = function () { return state.scoresByVersion[state.version] || {}; };
       const getActiveStudentId = function () { return state.activeStudentByVersion[state.version]; };
+
+      const getStudentFullSummary = function (studentId) {
+        if (!studentId) {
+          return {
+            tot1: 0,
+            tot2: 0,
+            annual: 0,
+            answered1: 0,
+            total1: 0,
+            percent1: 0,
+            answered2: 0,
+            total2: 0,
+            percent2: 0
+          };
+        }
+        const studentScores = getScores()[studentId] || {};
+        const criteria = getCurrentFlatCriteria();
+        let tot1 = 0;
+        let tot2 = 0;
+        let answered1 = 0;
+        let total1 = 0;
+        let answered2 = 0;
+        let total2 = 0;
+
+        for (let i = 0; i < criteria.length; i++) {
+          const crit = criteria[i];
+          const entry = studentScores[crit.id];
+          if (crit.max1 > 0) {
+            total1++;
+            if (entry) {
+              const v1 = entry.sem1;
+              if (typeof v1 === 'number' && !Number.isNaN(v1)) {
+                answered1++;
+                tot1 += Math.max(0, Math.min(crit.max1, v1));
+              }
+            }
+          }
+          if (crit.max2 > 0) {
+            total2++;
+            if (entry) {
+              const v2 = entry.sem2;
+              if (typeof v2 === 'number' && !Number.isNaN(v2)) {
+                answered2++;
+                tot2 += Math.max(0, Math.min(crit.max2, v2));
+              }
+            }
+          }
+        }
+
+        return {
+          tot1: tot1,
+          tot2: tot2,
+          annual: tot1 + tot2,
+          answered1: answered1,
+          total1: total1,
+          percent1: total1 > 0 ? Math.round((answered1 / total1) * 100) : 0,
+          answered2: answered2,
+          total2: total2,
+          percent2: total2 > 0 ? Math.round((answered2 / total2) * 100) : 0
+        };
+      };
 
       const calculateTotal = function (studentId, calcPeriod) {
         const studentScores = getScores()[studentId] || {};
@@ -3310,12 +3412,15 @@
         elProgressSection.classList.remove('hidden');
         elSummaryFooter.classList.remove('hidden');
 
-        const stats = getStudentProgressStats(activeId, state.period);
-        const missingCount = Math.max(0, stats.total - stats.answered);
+        const summary = getStudentFullSummary(activeId);
+        const curAnswered = state.period === 'sem1' ? summary.answered1 : summary.answered2;
+        const curTotal = state.period === 'sem1' ? summary.total1 : summary.total2;
+        const curPercent = state.period === 'sem1' ? summary.percent1 : summary.percent2;
+        const missingCount = Math.max(0, curTotal - curAnswered);
         elProgressLabel.textContent = fixPolishOrphans('Wypełniono kryteriów (' + (state.period === 'sem1' ? 'I półrocze' : 'II półrocze') + ')');
-        elProgressValue.textContent = stats.answered + ' / ' + stats.total + ' (' + stats.percent + '%)';
-        elProgressFill.style.width = stats.percent + '%';
-        if (elProgressTrack) elProgressTrack.setAttribute('aria-valuenow', String(stats.percent));
+        elProgressValue.textContent = curAnswered + ' / ' + curTotal + ' (' + curPercent + '%)';
+        elProgressFill.style.width = curPercent + '%';
+        if (elProgressTrack) elProgressTrack.setAttribute('aria-valuenow', String(curPercent));
 
         if (missingCount > 0) {
           elBtnFilterMissing.classList.remove('hidden');
@@ -3331,13 +3436,12 @@
           }
         }
 
-        const tot1 = calculateTotal(activeId, 'sem1');
-        const tot2 = calculateTotal(activeId, 'sem2');
-        const annual = tot1 + tot2;
-        const sem1Stats = state.period === 'sem1' ? stats : getStudentProgressStats(activeId, 'sem1');
+        const tot1 = summary.tot1;
+        const tot2 = summary.tot2;
+        const annual = summary.annual;
         const hasAnyAnswer = state.period === 'sem1'
-          ? stats.answered > 0
-          : (stats.answered > 0 || sem1Stats.answered > 0);
+          ? summary.answered1 > 0
+          : (summary.answered2 > 0 || summary.answered1 > 0);
         const displayedGrade = state.period === 'sem1' ? getGrade(tot1, 'sem1') : getGrade(annual, 'sem2');
         const nextHint = state.period === 'sem1' ? getNextGradeHint(tot1, 'sem1') : getNextGradeHint(annual, 'sem2');
 
@@ -3505,6 +3609,21 @@
         elImportNotice.className = 'hidden';
       };
 
+      const selectStudentById = function (studentId) {
+        const changed = state.activeStudentByVersion[state.version] !== studentId;
+        state.activeStudentByVersion[state.version] = studentId;
+        state.pendingDeleteId = null;
+        state.editingStudentId = null;
+        state.editStudentError = '';
+        state.pendingHeaderAction = null;
+        if (window.innerWidth <= 680 && !state.sidebarCollapsed) {
+          state.sidebarCollapsed = true;
+          syncSidebarToggle();
+        }
+        if (changed) scrollCriteriaToTop();
+        renderAll();
+      };
+
       const renderSidebar = function () {
         document.body.setAttribute('data-version', state.version);
         elApp.setAttribute('data-version', state.version);
@@ -3535,20 +3654,6 @@
         const cfg = getCurrentConfig();
         const savedScrollTop = elStudentListWrap ? elStudentListWrap.scrollTop : 0;
 
-        let completedCount = 0;
-        students.forEach(function (student) {
-          const st = getStudentProgressStats(student.id, state.period);
-          if (st.total > 0 && st.answered === st.total) completedCount++;
-        });
-
-        if (students.length === 0) {
-          elStudentListTitle.textContent = 'Lista uczniów (0)';
-          elStudentListTitle.removeAttribute('title');
-        } else {
-          elStudentListTitle.textContent = 'Lista uczniów (' + completedCount + '/' + students.length + ' ✓)';
-          elStudentListTitle.title = 'W pełni ocenionych w bieżącym półroczu: ' + completedCount + ' z ' + students.length;
-        }
-
         syncExportButtons();
 
         const hasAnyData = (state.studentsByVersion['4-6'] || []).length > 0 ||
@@ -3568,37 +3673,31 @@
         }
 
         elStudentList.innerHTML = '';
+        const frag = document.createDocumentFragment();
+        let completedCount = 0;
+        let inputToFocus = null;
 
         students.forEach(function (student) {
+          const summary = getStudentFullSummary(student.id);
+          const curAnswered = state.period === 'sem1' ? summary.answered1 : summary.answered2;
+          const curTotal = state.period === 'sem1' ? summary.total1 : summary.total2;
+          const curPercent = state.period === 'sem1' ? summary.percent1 : summary.percent2;
+          if (curTotal > 0 && curAnswered === curTotal) completedCount++;
+
           const item = document.createElement('div');
           item.className = 'student-item' + (activeId === student.id ? ' active' : '');
+          item.setAttribute('data-student-id', student.id);
 
           if (state.editingStudentId === student.id) {
             const editBox = document.createElement('div');
             editBox.className = 'student-edit-box';
-            editBox.addEventListener('click', function (e) { e.stopPropagation(); });
 
             const input = document.createElement('input');
             input.type = 'text';
+            input.maxLength = MAX_STUDENT_NAME_LENGTH;
             input.className = 'student-edit-input';
             input.value = student.name;
             input.setAttribute('aria-label', 'Nowe imię i nazwisko ucznia');
-
-            const commitEdit = function () {
-              executeRenameStudent(student.id, input.value);
-            };
-
-            input.addEventListener('keydown', function (e) {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                commitEdit();
-              } else if (e.key === 'Escape') {
-                e.stopPropagation();
-                state.editingStudentId = null;
-                state.editStudentError = '';
-                renderSidebar();
-              }
-            });
 
             editBox.appendChild(input);
 
@@ -3615,59 +3714,27 @@
             const btnSave = document.createElement('button');
             btnSave.type = 'button';
             btnSave.className = 'inline-save-btn';
+            btnSave.setAttribute('data-action', 'edit-save');
             btnSave.textContent = 'Zapisz';
-            btnSave.addEventListener('click', commitEdit);
 
             const btnCancel = document.createElement('button');
             btnCancel.type = 'button';
             btnCancel.className = 'inline-delete-no';
+            btnCancel.setAttribute('data-action', 'edit-cancel');
             btnCancel.textContent = 'Anuluj';
-            btnCancel.addEventListener('click', function () {
-              state.editingStudentId = null;
-              state.editStudentError = '';
-              renderSidebar();
-            });
 
             editActions.appendChild(btnSave);
             editActions.appendChild(btnCancel);
             editBox.appendChild(editActions);
             item.appendChild(editBox);
-            elStudentList.appendChild(item);
-
-            setTimeout(function () {
-              input.focus();
-              input.select();
-            }, 0);
+            frag.appendChild(item);
+            inputToFocus = input;
             return;
           }
 
-          const selectThisStudent = function () {
-            const changed = state.activeStudentByVersion[state.version] !== student.id;
-            state.activeStudentByVersion[state.version] = student.id;
-            state.pendingDeleteId = null;
-            state.editingStudentId = null;
-            state.editStudentError = '';
-            state.pendingHeaderAction = null;
-            if (window.innerWidth <= 680 && !state.sidebarCollapsed) {
-              state.sidebarCollapsed = true;
-              syncSidebarToggle();
-            }
-            if (changed) scrollCriteriaToTop();
-            renderAll();
-          };
-
-          item.setAttribute('data-student-id', student.id);
           item.setAttribute('tabindex', '0');
           item.setAttribute('role', 'button');
           item.setAttribute('aria-current', activeId === student.id ? 'true' : 'false');
-          item.addEventListener('click', selectThisStudent);
-          item.addEventListener('keydown', function (e) {
-            if (e.target !== item) return;
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              selectThisStudent();
-            }
-          });
 
           const topRow = document.createElement('div');
           topRow.className = 'student-item-top';
@@ -3680,26 +3747,20 @@
           if (state.pendingDeleteId === student.id) {
             const confirmWrap = document.createElement('span');
             confirmWrap.className = 'inline-delete-confirm';
-            confirmWrap.addEventListener('click', function (e) { e.stopPropagation(); });
 
             const btnYes = document.createElement('button');
             btnYes.type = 'button';
             btnYes.className = 'inline-delete-yes';
+            btnYes.setAttribute('data-action', 'delete-yes');
             btnYes.textContent = 'Usuń';
             btnYes.setAttribute('aria-label', 'Potwierdź usunięcie ucznia ' + student.name);
-            btnYes.addEventListener('click', function () {
-              executeRemoveStudent(student.id);
-            });
 
             const btnNo = document.createElement('button');
             btnNo.type = 'button';
             btnNo.className = 'inline-delete-no';
+            btnNo.setAttribute('data-action', 'delete-no');
             btnNo.textContent = 'Nie';
             btnNo.setAttribute('aria-label', 'Anuluj usunięcie');
-            btnNo.addEventListener('click', function () {
-              state.pendingDeleteId = null;
-              renderSidebar();
-            });
 
             confirmWrap.appendChild(btnYes);
             confirmWrap.appendChild(btnNo);
@@ -3711,30 +3772,18 @@
             const btnEdit = document.createElement('button');
             btnEdit.type = 'button';
             btnEdit.className = 'student-icon-btn';
+            btnEdit.setAttribute('data-action', 'edit');
             btnEdit.appendChild(createSvgIcon('pencil', 'ui-icon-sm'));
             btnEdit.title = 'Edytuj nazwisko';
             btnEdit.setAttribute('aria-label', 'Edytuj ucznia ' + student.name);
-            btnEdit.addEventListener('click', function (e) {
-              e.stopPropagation();
-              state.pendingDeleteId = null;
-              state.editingStudentId = student.id;
-              state.editStudentError = '';
-              renderSidebar();
-            });
 
             const btnRemove = document.createElement('button');
             btnRemove.type = 'button';
             btnRemove.className = 'student-remove-btn';
+            btnRemove.setAttribute('data-action', 'delete');
             btnRemove.appendChild(createSvgIcon('trash-2', 'ui-icon-sm'));
             btnRemove.title = 'Usuń ucznia';
             btnRemove.setAttribute('aria-label', 'Usuń ucznia ' + student.name);
-            btnRemove.addEventListener('click', function (e) {
-              e.stopPropagation();
-              state.editingStudentId = null;
-              state.editStudentError = '';
-              state.pendingDeleteId = student.id;
-              renderSidebar();
-            });
 
             actions.appendChild(btnEdit);
             actions.appendChild(btnRemove);
@@ -3747,30 +3796,24 @@
           const metaRow = document.createElement('div');
           metaRow.className = 'student-item-meta';
 
-          const stats = getStudentProgressStats(student.id, state.period);
-          const tot1 = calculateTotal(student.id, 'sem1');
-          const tot2 = calculateTotal(student.id, 'sem2');
-          const annual = tot1 + tot2;
-          const sem1Stats = getStudentProgressStats(student.id, 'sem1');
-
           const ptsSpan = document.createElement('span');
-          const doneSuffix = stats.percent === 100 ? '% ✓' : '%';
+          const doneSuffix = curPercent === 100 ? '% ✓' : '%';
           if (state.period === 'sem1') {
-            ptsSpan.textContent = tot1 + '/' + cfg.maxSem1 + ' pkt · ' + stats.percent + doneSuffix;
+            ptsSpan.textContent = summary.tot1 + '/' + cfg.maxSem1 + ' pkt · ' + curPercent + doneSuffix;
           } else {
-            ptsSpan.textContent = annual + '/' + cfg.maxAnnual + ' pkt · ' + stats.percent + doneSuffix;
+            ptsSpan.textContent = summary.annual + '/' + cfg.maxAnnual + ' pkt · ' + curPercent + doneSuffix;
           }
 
           const gradeSpan = document.createElement('span');
           const hasAnyAnswer = state.period === 'sem1'
-            ? stats.answered > 0
-            : (stats.answered > 0 || sem1Stats.answered > 0);
+            ? summary.answered1 > 0
+            : (summary.answered2 > 0 || summary.answered1 > 0);
 
           if (!hasAnyAnswer) {
             gradeSpan.className = 'student-grade-none';
             gradeSpan.textContent = 'brak ocen';
           } else {
-            const gradeName = state.period === 'sem1' ? getGrade(tot1, 'sem1') : getGrade(annual, 'sem2');
+            const gradeName = state.period === 'sem1' ? getGrade(summary.tot1, 'sem1') : getGrade(summary.annual, 'sem2');
             gradeSpan.className = 'student-grade-pill ' + getGradeClass(gradeName);
             gradeSpan.textContent = gradeName;
           }
@@ -3779,8 +3822,25 @@
           metaRow.appendChild(gradeSpan);
           item.appendChild(metaRow);
 
-          elStudentList.appendChild(item);
+          frag.appendChild(item);
         });
+
+        cachedCompletedCount = completedCount;
+        if (students.length === 0) {
+          elStudentListTitle.textContent = 'Lista uczniów (0)';
+          elStudentListTitle.removeAttribute('title');
+        } else {
+          elStudentListTitle.textContent = 'Lista uczniów (' + cachedCompletedCount + '/' + students.length + ' ✓)';
+          elStudentListTitle.title = 'W pełni ocenionych w bieżącym półroczu: ' + cachedCompletedCount + ' z ' + students.length;
+        }
+
+        elStudentList.appendChild(frag);
+        if (inputToFocus) {
+          setTimeout(function () {
+            inputToFocus.focus();
+            inputToFocus.select();
+          }, 0);
+        }
 
         if (elStudentListWrap) elStudentListWrap.scrollTop = savedScrollTop;
         renderImportNotice();
@@ -3864,60 +3924,65 @@
       };
 
       // Lekka aktualizacja wiersza aktywnego ucznia i licznika klasy bez przebudowy całej listy
-      const updateActiveStudentSidebarRow = function () {
+      const updateActiveStudentSidebarRow = function (wasCompletedBefore) {
         const activeId = getActiveStudentId();
         const students = getStudents();
         const cfg = getCurrentConfig();
 
-        let completedCount = 0;
-        students.forEach(function (student) {
-          const st = getStudentProgressStats(student.id, state.period);
-          if (st.total > 0 && st.answered === st.total) completedCount++;
-        });
+        if (!activeId) return null;
+
+        const summary = getStudentFullSummary(activeId);
+        const curAnswered = state.period === 'sem1' ? summary.answered1 : summary.answered2;
+        const curTotal = state.period === 'sem1' ? summary.total1 : summary.total2;
+        const curPercent = state.period === 'sem1' ? summary.percent1 : summary.percent2;
+        const isCompletedNow = curTotal > 0 && curAnswered === curTotal;
+
+        if (typeof wasCompletedBefore === 'boolean') {
+          if (isCompletedNow && !wasCompletedBefore) {
+            cachedCompletedCount++;
+          } else if (!isCompletedNow && wasCompletedBefore) {
+            cachedCompletedCount = Math.max(0, cachedCompletedCount - 1);
+          }
+        }
 
         if (students.length === 0) {
           elStudentListTitle.textContent = 'Lista uczniów (0)';
           elStudentListTitle.removeAttribute('title');
         } else {
-          elStudentListTitle.textContent = 'Lista uczniów (' + completedCount + '/' + students.length + ' ✓)';
-          elStudentListTitle.title = 'W pełni ocenionych w bieżącym półroczu: ' + completedCount + ' z ' + students.length;
+          elStudentListTitle.textContent = 'Lista uczniów (' + cachedCompletedCount + '/' + students.length + ' ✓)';
+          elStudentListTitle.title = 'W pełni ocenionych w bieżącym półroczu: ' + cachedCompletedCount + ' z ' + students.length;
         }
 
-        if (!activeId) return;
-        const items = elStudentList.querySelectorAll('.student-item');
+        const items = elStudentList.children;
         for (let i = 0; i < items.length; i++) {
           if (items[i].getAttribute('data-student-id') !== activeId) continue;
           const metaRow = items[i].querySelector('.student-item-meta');
           if (!metaRow) break;
 
-          const stats = getStudentProgressStats(activeId, state.period);
-          const tot1 = calculateTotal(activeId, 'sem1');
-          const tot2 = calculateTotal(activeId, 'sem2');
-          const annual = tot1 + tot2;
-          const sem1Stats = getStudentProgressStats(activeId, 'sem1');
-
-          const spans = metaRow.querySelectorAll('span');
+          const spans = metaRow.children;
           if (spans.length >= 2) {
-            const doneSuffix = stats.percent === 100 ? '% ✓' : '%';
+            const doneSuffix = curPercent === 100 ? '% ✓' : '%';
             spans[0].textContent = state.period === 'sem1'
-              ? (tot1 + '/' + cfg.maxSem1 + ' pkt · ' + stats.percent + doneSuffix)
-              : (annual + '/' + cfg.maxAnnual + ' pkt · ' + stats.percent + doneSuffix);
+              ? (summary.tot1 + '/' + cfg.maxSem1 + ' pkt · ' + curPercent + doneSuffix)
+              : (summary.annual + '/' + cfg.maxAnnual + ' pkt · ' + curPercent + doneSuffix);
 
             const hasAnyAnswer = state.period === 'sem1'
-              ? stats.answered > 0
-              : (stats.answered > 0 || sem1Stats.answered > 0);
+              ? summary.answered1 > 0
+              : (summary.answered2 > 0 || summary.answered1 > 0);
 
             if (!hasAnyAnswer) {
               spans[1].className = 'student-grade-none';
               spans[1].textContent = 'brak ocen';
             } else {
-              const gradeName = state.period === 'sem1' ? getGrade(tot1, 'sem1') : getGrade(annual, 'sem2');
+              const gradeName = state.period === 'sem1' ? getGrade(summary.tot1, 'sem1') : getGrade(summary.annual, 'sem2');
               spans[1].className = 'student-grade-pill ' + getGradeClass(gradeName);
               spans[1].textContent = gradeName;
             }
           }
           break;
         }
+
+        return summary;
       };
 
       const syncCategoryProgressBadges = function () {
@@ -3979,6 +4044,7 @@
 
         const studentScores = getScores()[activeId] || {};
         const isSem2 = state.period === 'sem2';
+        const frag = document.createDocumentFragment();
 
         getCurrentCategories().forEach(function (category, catIdx) {
           const visibleCriteria = state.showOnlyMissing
@@ -4092,20 +4158,15 @@
               group.setAttribute('data-crit-group', crit.id);
 
               for (let v = 0; v <= maxVal; v++) {
-                (function (valOption) {
-                  const btn = document.createElement('button');
-                  btn.type = 'button';
-                  btn.setAttribute('data-val', String(valOption));
-                  const isSelected = currentVal === valOption;
-                  btn.className = 'score-btn' + (isSelected ? (valOption === 0 ? ' active-zero' : ' active-pos') : '');
-                  btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-                  btn.title = 'Ustaw ' + valOption + ' pkt (ponowne kliknięcie czyści)';
-                  btn.textContent = String(valOption);
-                  btn.addEventListener('click', function () {
-                    toggleScore(crit.id, valOption);
-                  });
-                  group.appendChild(btn);
-                })(v);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.setAttribute('data-val', String(v));
+                const isSelected = currentVal === v;
+                btn.className = 'score-btn' + (isSelected ? (v === 0 ? ' active-zero' : ' active-pos') : '');
+                btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+                btn.title = 'Ustaw ' + v + ' pkt (ponowne kliknięcie czyści)';
+                btn.textContent = String(v);
+                group.appendChild(btn);
               }
 
               slot.appendChild(group);
@@ -4118,8 +4179,10 @@
           });
 
           card.appendChild(list);
-          elCategoriesContainer.appendChild(card);
+          frag.appendChild(card);
         });
+
+        elCategoriesContainer.appendChild(frag);
       };
 
       const renderAll = function () {
@@ -4140,7 +4203,7 @@
         const skippedDuplicates = [];
 
         elStudentInput.value.split('\n').forEach(function (rawName) {
-          const name = rawName.trim().replace(/\s+/g, ' ');
+          const name = sanitizeStudentName(rawName);
           if (!name) return;
           const normalized = name.toLocaleLowerCase('pl');
           if (!existingNames.has(normalized) && !seenInBatch.has(normalized)) {
@@ -5021,7 +5084,9 @@
           const newStudents = [];
           let skippedExisting = 0;
 
-          parsedNames.forEach(function (name) {
+          parsedNames.forEach(function (rawName) {
+            const name = sanitizeStudentName(rawName);
+            if (!name) return;
             const normalized = name.toLocaleLowerCase('pl');
             if (seenInBatch.has(normalized)) return;
             seenInBatch.add(normalized);
@@ -5090,7 +5155,7 @@
       };
 
       const executeRenameStudent = function (id, rawNewName) {
-        const newName = String(rawNewName || '').trim().replace(/\s+/g, ' ');
+        const newName = sanitizeStudentName(rawNewName);
         if (!newName) {
           state.editStudentError = 'Wpisz imię i nazwisko.';
           renderSidebar();
@@ -5184,6 +5249,11 @@
         const activeId = getActiveStudentId();
         if (!activeId) return;
 
+        const beforeSummary = getStudentFullSummary(activeId);
+        const wasCompletedBefore = state.period === 'sem1'
+          ? (beforeSummary.total1 > 0 && beforeSummary.answered1 === beforeSummary.total1)
+          : (beforeSummary.total2 > 0 && beforeSummary.answered2 === beforeSummary.total2);
+
         const versionScores = Object.assign({}, getScores());
         const studentScores = Object.assign({}, versionScores[activeId] || {});
         const critScores = Object.assign({}, studentScores[critId] || {});
@@ -5210,7 +5280,7 @@
         state.scoresByVersion[state.version] = versionScores;
         state.pendingHeaderAction = null;
 
-        persistAll();
+        persistScoresForCurrentVersion();
 
         const wasFilteringMissing = state.showOnlyMissing;
         renderProgressAndFooter();
@@ -5222,14 +5292,16 @@
           syncCategoryProgressBadges();
         }
 
-        updateActiveStudentSidebarRow();
+        const afterSummary = updateActiveStudentSidebarRow(wasCompletedBefore);
 
         if (hadHeaderConfirm) {
           renderHeader();
         } else {
-          const activeStats = getStudentProgressStats(activeId, state.period);
-          elBtnClearPeriod.disabled = activeStats.answered === 0;
-          elBtnClearPeriod.title = activeStats.answered === 0
+          const curAnswered = afterSummary
+            ? (state.period === 'sem1' ? afterSummary.answered1 : afterSummary.answered2)
+            : 0;
+          elBtnClearPeriod.disabled = curAnswered === 0;
+          elBtnClearPeriod.title = curAnswered === 0
             ? 'Brak wpisanych punktów w tym półroczu'
             : 'Wyczyść wszystkie punkty w tym półroczu';
         }
@@ -5267,7 +5339,7 @@
         state.pendingHeaderAction = null;
         state.showOnlyMissing = false;
 
-        persistAll();
+        persistScoresForCurrentVersion();
         renderAll();
       };
 
@@ -5302,7 +5374,7 @@
         state.pendingHeaderAction = null;
         state.showOnlyMissing = false;
 
-        persistAll();
+        persistScoresForCurrentVersion();
         renderAll();
       };
 
@@ -6080,16 +6152,30 @@
         table.appendChild(thead);
 
         const tbody = document.createElement('tbody');
+        const rowsFrag = document.createDocumentFragment();
+        const jumpToSummaryStudent = function (studentId) {
+          if (!studentId) return;
+          state.activeStudentByVersion[state.version] = studentId;
+          state.pendingDeleteId = null;
+          state.editingStudentId = null;
+          state.pendingHeaderAction = null;
+          closeAllModals(true);
+          scrollCriteriaToTop();
+          renderAll();
+          scrollStudentIntoSidebarView(studentId, true);
+        };
+
         students.forEach(function (student, idx) {
-          const tot1 = calculateTotal(student.id, 'sem1');
-          const tot2 = calculateTotal(student.id, 'sem2');
-          const annual = tot1 + tot2;
-          const st1 = getStudentProgressStats(student.id, 'sem1');
-          const st2 = getStudentProgressStats(student.id, 'sem2');
-          const hasSem1 = st1.answered > 0;
-          const hasSem2 = st2.answered > 0;
+          const summary = getStudentFullSummary(student.id);
+          const tot1 = summary.tot1;
+          const tot2 = summary.tot2;
+          const annual = summary.annual;
+          const hasSem1 = summary.answered1 > 0;
+          const hasSem2 = summary.answered2 > 0;
           const hasAnyAnnual = hasSem1 || hasSem2;
-          const stCur = state.period === 'sem1' ? st1 : st2;
+          const curAnswered = state.period === 'sem1' ? summary.answered1 : summary.answered2;
+          const curTotal = state.period === 'sem1' ? summary.total1 : summary.total2;
+          const curPercent = state.period === 'sem1' ? summary.percent1 : summary.percent2;
           const grade1 = hasSem1 ? getGrade(tot1, 'sem1') : null;
           const gradeAnnual = hasAnyAnnual ? getGrade(annual, 'sem2') : null;
 
@@ -6101,7 +6187,7 @@
             sumAnnual += annual;
             gradedAnnualCount++;
           }
-          if (stCur.total > 0 && stCur.answered === stCur.total) completedCur++;
+          if (curTotal > 0 && curAnswered === curTotal) completedCur++;
 
           const activeGradeForDist = state.period === 'sem1' ? grade1 : gradeAnnual;
           if (activeGradeForDist && distCounts[activeGradeForDist] !== undefined) {
@@ -6110,27 +6196,10 @@
             ungradedForDist++;
           }
 
-          const jumpToStudent = function () {
-            state.activeStudentByVersion[state.version] = student.id;
-            state.pendingDeleteId = null;
-            state.editingStudentId = null;
-            state.pendingHeaderAction = null;
-            closeAllModals(true);
-            scrollCriteriaToTop();
-            renderAll();
-            scrollStudentIntoSidebarView(student.id, true);
-          };
-
           const tr = document.createElement('tr');
+          tr.setAttribute('data-student-id', student.id);
           tr.tabIndex = 0;
           tr.title = 'Kliknij, aby przejść do karty ucznia ' + student.name;
-          tr.addEventListener('click', jumpToStudent);
-          tr.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              jumpToStudent();
-            }
-          });
 
           const tdIdx = document.createElement('td');
           tdIdx.textContent = String(idx + 1);
@@ -6182,7 +6251,7 @@
           }
 
           const tdProg = document.createElement('td');
-          tdProg.textContent = stCur.percent + '%' + (stCur.percent === 100 ? ' ✓' : '');
+          tdProg.textContent = curPercent + '%' + (curPercent === 100 ? ' ✓' : '');
 
           tr.appendChild(tdIdx);
           tr.appendChild(tdName);
@@ -6192,7 +6261,20 @@
           tr.appendChild(tdG1);
           tr.appendChild(tdGAnn);
           tr.appendChild(tdProg);
-          tbody.appendChild(tr);
+          rowsFrag.appendChild(tr);
+        });
+        tbody.appendChild(rowsFrag);
+        tbody.addEventListener('click', function (e) {
+          const tr = e.target.closest('tr[data-student-id]');
+          if (!tr || !tbody.contains(tr)) return;
+          jumpToSummaryStudent(tr.getAttribute('data-student-id'));
+        });
+        tbody.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          const tr = e.target.closest('tr[data-student-id]');
+          if (!tr || !tbody.contains(tr)) return;
+          e.preventDefault();
+          jumpToSummaryStudent(tr.getAttribute('data-student-id'));
         });
         table.appendChild(tbody);
         tableWrap.appendChild(table);
@@ -6419,13 +6501,94 @@
       }
 
       let lastViewportWasMobile = isMobileViewport();
+      let resizeRafId = null;
       window.addEventListener('resize', function () {
-        const nowMobile = isMobileViewport();
-        if (nowMobile && !lastViewportWasMobile && !state.sidebarCollapsed) {
-          state.sidebarCollapsed = true;
+        if (resizeRafId !== null) return;
+        resizeRafId = window.requestAnimationFrame(function () {
+          resizeRafId = null;
+          const nowMobile = isMobileViewport();
+          if (nowMobile && !lastViewportWasMobile && !state.sidebarCollapsed) {
+            state.sidebarCollapsed = true;
+          }
+          lastViewportWasMobile = nowMobile;
+          syncSidebarToggle();
+        });
+      });
+
+      // Delegacja zdarzeń dla listy uczniów i przycisków punktacji kryteriów
+      elStudentList.addEventListener('click', function (e) {
+        const item = e.target.closest('.student-item[data-student-id]');
+        if (!item || !elStudentList.contains(item)) return;
+        const studentId = item.getAttribute('data-student-id');
+        const actionBtn = e.target.closest('[data-action]');
+
+        if (actionBtn && item.contains(actionBtn)) {
+          const action = actionBtn.getAttribute('data-action');
+          if (action === 'edit') {
+            state.pendingDeleteId = null;
+            state.editingStudentId = studentId;
+            state.editStudentError = '';
+            renderSidebar();
+          } else if (action === 'delete') {
+            state.editingStudentId = null;
+            state.editStudentError = '';
+            state.pendingDeleteId = studentId;
+            renderSidebar();
+          } else if (action === 'delete-yes') {
+            executeRemoveStudent(studentId);
+          } else if (action === 'delete-no') {
+            state.pendingDeleteId = null;
+            renderSidebar();
+          } else if (action === 'edit-save') {
+            const editInput = item.querySelector('.student-edit-input');
+            if (editInput) executeRenameStudent(studentId, editInput.value);
+          } else if (action === 'edit-cancel') {
+            state.editingStudentId = null;
+            state.editStudentError = '';
+            renderSidebar();
+          }
+          return;
         }
-        lastViewportWasMobile = nowMobile;
-        syncSidebarToggle();
+
+        if (state.editingStudentId === studentId) return;
+        if (e.target.closest('.student-edit-box, .inline-delete-confirm')) return;
+        selectStudentById(studentId);
+      });
+
+      elStudentList.addEventListener('keydown', function (e) {
+        const editInput = e.target.closest('.student-edit-input');
+        if (editInput && elStudentList.contains(editInput)) {
+          const item = editInput.closest('.student-item[data-student-id]');
+          if (!item) return;
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            executeRenameStudent(item.getAttribute('data-student-id'), editInput.value);
+          } else if (e.key === 'Escape') {
+            e.stopPropagation();
+            state.editingStudentId = null;
+            state.editStudentError = '';
+            renderSidebar();
+          }
+          return;
+        }
+
+        const item = e.target.closest('.student-item[data-student-id]');
+        if (item && e.target === item && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          selectStudentById(item.getAttribute('data-student-id'));
+        }
+      });
+
+      elCategoriesContainer.addEventListener('click', function (e) {
+        const btn = e.target.closest('button.score-btn[data-val]');
+        if (!btn || !elCategoriesContainer.contains(btn)) return;
+        const group = btn.closest('[data-crit-group]');
+        if (!group) return;
+        const critId = group.getAttribute('data-crit-group');
+        const valOption = parseInt(btn.getAttribute('data-val'), 10);
+        if (critId && !Number.isNaN(valOption)) {
+          toggleScore(critId, valOption);
+        }
       });
 
       const showStorageWriteFailureWarning = function () {
