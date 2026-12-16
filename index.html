@@ -1933,12 +1933,25 @@
       }
       html:not(.summary-modal-open) #app,
       html:not(.summary-modal-open) .main-panel,
-      html:not(.summary-modal-open) .criteria-scroll {
+      html:not(.summary-modal-open) .criteria-scroll,
+      html:not(.summary-modal-open) .categories-stack:not(.hidden) {
+        display: block !important;
         position: static !important;
         inset: auto !important;
         height: auto !important;
+        flex: none !important;
         overflow: visible !important;
         background: #ffffff !important;
+      }
+      html:not(.summary-modal-open) .category-card {
+        overflow: visible !important;
+        margin-bottom: 16px !important;
+      }
+      html:not(.summary-modal-open) .summary-footer:not(.hidden) {
+        display: block !important;
+        position: static !important;
+        z-index: auto !important;
+        margin-top: 16px !important;
       }
       html:not(.summary-modal-open) .main-header,
       html:not(.summary-modal-open) .category-card,
