@@ -25,7 +25,6 @@
       --radius-pill: 9999px;
 
       /* Hierarchia cieni (elevation — subtelne Micro-Tactile 3D) */
-      --shadow-xs: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 1px 2px rgba(15, 23, 42, 0.04);
       --shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.04);
       --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 2px 6px rgba(15, 23, 42, 0.08), 0 20px 40px rgba(15, 23, 42, 0.16);
 
@@ -54,7 +53,6 @@
       --danger-solid-hover: #b91c1c;
       --danger-grad: linear-gradient(180deg, #d82525 0%, #bf1d1d 100%);
       --danger-grad-hover: linear-gradient(180deg, #cc2020 0%, #a51b1b 100%);
-      --danger-edge: #881b1b;
       --danger-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 1px 0 #881b1b, 0 2px 6px rgba(185, 28, 28, 0.16);
       --danger-shadow-active: inset 0 1px 3px rgba(0, 0, 0, 0.20), 0 0 0 #881b1b;
     }
@@ -135,7 +133,6 @@
       --surface-bg: #ffffff;
       --panel-grad: linear-gradient(180deg, #ffffff 0%, #fcfbf8 100%);
       --surface-subtle: #f3f2ee;
-      --surface-hover: #eceae4;
       --border-subtle: #e4dfd7;
       --border-control: #8c8680;
       --text-primary: #1c1917;
@@ -148,7 +145,6 @@
       --accent-edge: #7c3508;
       --accent-shadow-color: rgba(146, 64, 14, 0.18);
       --accent-soft: #f6eee1;
-      --accent-soft-hover: #ecdac0;
       --accent-soft-text: #7c2d12;
       --accent-soft-border: #d8c1a3;
       --btn-accent-soft-grad: linear-gradient(180deg, #fcf8f1 0%, #f4e8d6 100%);
@@ -158,7 +154,6 @@
       --btn-accent-soft-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 1px 0 #bda07a, 0 3px 8px rgba(124, 45, 18, 0.09);
       --btn-accent-soft-shadow-active: inset 0 1px 2px rgba(124, 45, 18, 0.12), 0 0 0 #ccb391;
       --student-active-grad: linear-gradient(180deg, #fefdfb 0%, #f6eee1 100%);
-      --student-active-edge: #d8c3a8;
       --btn-neutral-grad: linear-gradient(180deg, #ffffff 0%, #f7f5f0 100%);
       --btn-neutral-grad-hover: linear-gradient(180deg, #ffffff 0%, #f0ece5 100%);
       --btn-neutral-border: #d4cec5;
@@ -188,7 +183,6 @@
       --surface-bg: #ffffff;
       --panel-grad: linear-gradient(180deg, #ffffff 0%, #fafcfe 100%);
       --surface-subtle: #f1f5f9;
-      --surface-hover: #e6edf5;
       --border-subtle: #dce4ee;
       --border-control: #828a96;
       --text-primary: #0f172a;
@@ -201,7 +195,6 @@
       --accent-edge: #0c4a6e;
       --accent-shadow-color: rgba(3, 105, 161, 0.18);
       --accent-soft: #ebf2f9;
-      --accent-soft-hover: #d4e4f4;
       --accent-soft-text: #0c4a6e;
       --accent-soft-border: #b3cae0;
       --btn-accent-soft-grad: linear-gradient(180deg, #f8fbff 0%, #e2edf8 100%);
@@ -211,7 +204,6 @@
       --btn-accent-soft-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 1px 0 #89a8c4, 0 3px 8px rgba(12, 74, 110, 0.09);
       --btn-accent-soft-shadow-active: inset 0 1px 2px rgba(12, 74, 110, 0.12), 0 0 0 #9db8d0;
       --student-active-grad: linear-gradient(180deg, #fbfdff 0%, #ebf2f9 100%);
-      --student-active-edge: #b4c9dd;
       --btn-neutral-grad: linear-gradient(180deg, #ffffff 0%, #f3f6fa 100%);
       --btn-neutral-grad-hover: linear-gradient(180deg, #ffffff 0%, #eaf0f6 100%);
       --btn-neutral-border: #cbd5e1;
@@ -2384,25 +2376,21 @@
 
     @media (max-width: 960px) {
       .main-header {
-        padding: var(--sp-3) var(--sp-4);
+        padding: 10px 14px;
         gap: var(--sp-2);
       }
 
-      .active-student-title {
-        font-size: 18px;
-        line-height: 24px;
-      }
-
       .criteria-scroll {
-        padding: var(--sp-4);
+        padding: 12px 14px;
       }
 
       .progress-bar-section {
-        padding: var(--sp-2) var(--sp-4);
+        padding: 8px 14px;
       }
 
       .summary-footer {
-        padding: var(--sp-3) var(--sp-4);
+        padding: 10px 14px;
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
       }
     }
 
@@ -2454,7 +2442,6 @@
 
       .btn-clear-period,
       .btn-max {
-        height: 34px;
         padding: 0 10px;
         font-size: 12px;
       }
@@ -2470,8 +2457,8 @@
       .criterion-row {
         flex-direction: column;
         align-items: stretch;
-        gap: var(--sp-3);
-        padding: var(--sp-4);
+        gap: var(--sp-2);
+        padding: 10px var(--sp-3);
       }
 
       .criterion-desc {
@@ -2502,23 +2489,9 @@
         justify-content: space-between;
       }
 
-      .footer-v-divider {
-        height: 32px;
-      }
-
       .footer-score-lg {
         font-size: 22px;
         line-height: 26px;
-      }
-
-      .footer-score-md {
-        font-size: 20px;
-        line-height: 24px;
-      }
-
-      .footer-grade {
-        font-size: 20px;
-        line-height: 24px;
       }
 
       .footer-grade-box {
@@ -3594,6 +3567,11 @@
         });
       };
 
+      const persistStudentsForCurrentVersion = function () {
+        const cfg = getCurrentConfig();
+        safeStorage.setItem(cfg.storageStudentsKey, JSON.stringify(state.studentsByVersion[state.version] || []));
+      };
+
       const persistScoresForCurrentVersion = function () {
         const cfg = getCurrentConfig();
         safeStorage.setItem(cfg.storageScoresKey, JSON.stringify(state.scoresByVersion[state.version] || {}));
@@ -3667,17 +3645,6 @@
           total2: total2,
           percent2: total2 > 0 ? Math.round((answered2 / total2) * 100) : 0
         };
-      };
-
-      const calculateTotal = function (studentId, calcPeriod) {
-        const studentScores = getScores()[studentId] || {};
-        return getCurrentFlatCriteria().reduce(function (sum, crit) {
-          const maxVal = calcPeriod === 'sem1' ? crit.max1 : crit.max2;
-          if (maxVal <= 0) return sum;
-          const rawVal = studentScores[crit.id] && studentScores[crit.id][calcPeriod];
-          if (typeof rawVal !== 'number' || Number.isNaN(rawVal)) return sum;
-          return sum + Math.max(0, Math.min(maxVal, rawVal));
-        }, 0);
       };
 
       const getGrade = function (total, calcPeriod) {
@@ -4614,7 +4581,7 @@
             state.activeStudentByVersion[state.version] = newStudents[0].id;
           }
           elStudentInput.value = '';
-          persistAll();
+          persistStudentsForCurrentVersion();
         }
 
         if (skippedDuplicates.length > 0) {
@@ -4650,11 +4617,34 @@
           throw new Error('Wpis w pliku XLSX przekracza dopuszczalny rozmiar.');
         }
         const stream = new Blob([compressedBytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-        const buf = await new Response(stream).arrayBuffer();
-        if (buf.byteLength > MAX_ZIP_UNCOMPRESSED_BYTES) {
-          throw new Error('Rozpakowany plik XLSX przekracza dopuszczalny rozmiar.');
+        const reader = stream.getReader();
+        const chunks = [];
+        let totalBytes = 0;
+
+        try {
+          while (true) {
+            const res = await reader.read();
+            if (res.done) break;
+            if (res.value) {
+              totalBytes += res.value.byteLength;
+              if (totalBytes > MAX_ZIP_UNCOMPRESSED_BYTES) {
+                try { await reader.cancel(); } catch (e) { /* ignoruj błąd anulowania */ }
+                throw new Error('Rozpakowany plik XLSX przekracza dopuszczalny rozmiar.');
+              }
+              chunks.push(res.value);
+            }
+          }
+        } finally {
+          try { reader.releaseLock(); } catch (e) { /* ignoruj */ }
         }
-        return new Uint8Array(buf);
+
+        const out = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (let i = 0; i < chunks.length; i++) {
+          out.set(chunks[i], offset);
+          offset += chunks[i].byteLength;
+        }
+        return out;
       };
 
       const parseZipEntries = async function (bytes) {
@@ -4701,6 +4691,9 @@
           const lNameLen = dv.getUint16(lOff + 26, true);
           const lExtraLen = dv.getUint16(lOff + 28, true);
           const dataStart = lOff + 30 + lNameLen + lExtraLen;
+          if (dataStart < 0 || dataStart + entry.compSize > bytes.length) {
+            throw new Error('Uszkodzone lub niekompletne archiwum ZIP/XLSX.');
+          }
           const rawSlice = bytes.subarray(dataStart, dataStart + entry.compSize);
 
           let plainBytes;
@@ -4798,8 +4791,10 @@
           for (let c = 0; c < cellNodes.length; c++) {
             const cell = cellNodes[c];
             const ref = cell.getAttribute('r') || '';
-            const match = /^([A-Z]+)\d+$/i.exec(ref);
-            const colIdx = match ? colLettersToIndex(match[1].toUpperCase()) : nextCol;
+            const match = /^([A-Z]{1,3})\d+$/i.exec(ref);
+            const parsedCol = match ? colLettersToIndex(match[1].toUpperCase()) : nextCol;
+            if (parsedCol < 0 || parsedCol > 16383) continue;
+            const colIdx = parsedCol;
             nextCol = colIdx + 1;
 
             const type = cell.getAttribute('t') || '';
@@ -5497,7 +5492,7 @@
             if (!getActiveStudentId()) {
               state.activeStudentByVersion[state.version] = newStudents[0].id;
             }
-            persistAll();
+            persistStudentsForCurrentVersion();
           }
 
           if (newStudents.length > 0 && skippedExisting > 0) {
@@ -5541,7 +5536,7 @@
         state.pendingDeleteId = null;
         state.editingStudentId = null;
         state.editStudentError = '';
-        persistAll();
+        persistStudentsForCurrentVersion();
         renderSidebar();
       };
 
@@ -5569,7 +5564,7 @@
         });
         state.editingStudentId = null;
         state.editStudentError = '';
-        persistAll();
+        persistStudentsForCurrentVersion();
         renderSidebar();
         renderHeader();
       };
@@ -5857,6 +5852,10 @@
         };
 
         const sheetNameByStudentId = buildUniqueSheetNames(students);
+        const summaryByStudentId = new Map();
+        students.forEach(function (student) {
+          summaryByStudentId.set(student.id, getStudentFullSummary(student.id));
+        });
         const studentSumRowIndex = 2 + categories.length + flatCriteria.length;
         const studentGradeRowIndex = studentSumRowIndex + 1;
 
@@ -5948,13 +5947,12 @@
           const r = idx + 2;
           const rawSheetName = sheetNameByStudentId.get(student.id);
           const sheetRef = formatFormulaSheetRef(rawSheetName);
-          const tot1 = calculateTotal(student.id, 'sem1');
-          const tot2 = calculateTotal(student.id, 'sem2');
-          const totAnnual = tot1 + tot2;
-          const st1 = getStudentProgressStats(student.id, 'sem1');
-          const st2 = getStudentProgressStats(student.id, 'sem2');
-          const hasSem1 = st1.answered > 0;
-          const hasSem2 = st2.answered > 0;
+          const summary = summaryByStudentId.get(student.id);
+          const tot1 = summary.tot1;
+          const tot2 = summary.tot2;
+          const totAnnual = summary.annual;
+          const hasSem1 = summary.answered1 > 0;
+          const hasSem2 = summary.answered2 > 0;
           const hasAnyAnnual = hasSem1 || hasSem2;
           const grade1 = hasSem1 ? getGrade(tot1, 'sem1') : 'brak ocen';
           const gradeAnnual = hasAnyAnnual ? getGrade(totAnnual, 'sem2') : 'brak ocen';
@@ -5991,13 +5989,12 @@
 
         students.forEach(function (student) {
           const rawSheetName = sheetNameByStudentId.get(student.id);
-          const tot1 = calculateTotal(student.id, 'sem1');
-          const tot2 = calculateTotal(student.id, 'sem2');
-          const totAnnual = tot1 + tot2;
-          const st1 = getStudentProgressStats(student.id, 'sem1');
-          const st2 = getStudentProgressStats(student.id, 'sem2');
-          const hasSem1 = st1.answered > 0;
-          const hasSem2 = st2.answered > 0;
+          const summary = summaryByStudentId.get(student.id);
+          const tot1 = summary.tot1;
+          const tot2 = summary.tot2;
+          const totAnnual = summary.annual;
+          const hasSem1 = summary.answered1 > 0;
+          const hasSem2 = summary.answered2 > 0;
           const hasAnyAnnual = hasSem1 || hasSem2;
           const grade1 = hasSem1 ? getGrade(tot1, 'sem1') : 'brak ocen';
           const gradeAnnual = hasAnyAnnual ? getGrade(totAnnual, 'sem2') : 'brak ocen';
@@ -7047,6 +7044,12 @@
           }
           if (state.pendingDeleteId) {
             state.pendingDeleteId = null;
+            renderSidebar();
+            return;
+          }
+          if (state.editingStudentId) {
+            state.editingStudentId = null;
+            state.editStudentError = '';
             renderSidebar();
             return;
           }
